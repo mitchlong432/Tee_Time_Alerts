@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tee Time Alerts: Settings</title>
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#1d2b23;--mute:#66736b;--line:#d8d6cb;--accent:#2f5d43;--accent-ink:#fff;--sel:#2f5d43}
+@media (prefers-color-scheme:dark){:root{--bg:#141a16;--card:#1d2620;--ink:#e8ede9;--mute:#97a69c;--line:#33423a;--accent:#7fc29a;--accent-ink:#10231a;--sel:#7fc29a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,serif;padding:24px 16px}
+main{max-width:640px;margin:0 auto}h1{font-size:28px;margin:0 0 4px}p.sub{color:var(--mute);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}label{display:block;color:var(--mute);font-size:14px;margin-bottom:4px}
+select,button,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:130px}select{width:100%}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid .dow{color:var(--mute);font-size:13px}.grid button{padding:8px 0;border-radius:8px}
+.grid button:disabled{opacity:.3}.grid button.on{background:var(--sel);color:var(--accent-ink);border-color:var(--sel)}
+.chips{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:14px;cursor:pointer}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);cursor:pointer}
+textarea{width:100%;height:170px;font:14px ui-monospace,monospace}.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+</style></head><body><main>
+<h1>Tee time alerts</h1><p class="sub">Pick what you want, copy the result into <code>config.json</code> on GitHub.</p>
+<section><h2>Dates</h2>
+ <div class="cal-head"><button id="prev">‹</button><strong id="month"></strong><button id="next">›</button></div>
+ <div class="grid" id="grid"></div><div class="chips" id="chips"></div></section>
+<section><h2>Time window</h2><div class="row">
+ <div><label for="tf">From</label><select id="tf"></select></div>
+ <div><label for="tt">To</label><select id="tt"></select></div></div></section>
+<section><h2>Course and players</h2><div class="row">
+ <div><label for="course">Course</label><select id="course"><option value="all">All four courses</option><option>Jimmy Clay</option><option>Roy Kizer</option><option>Morris Williams</option><option>Lions Municipal</option></select></div>
+ <div><label for="players">Players</label><select id="players"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div></div></section>
+<section><h2>Your config.json</h2><textarea id="out" readonly></textarea>
+ <p class="hint"><button class="primary" id="copy">Copy</button> Then open <code>config.json</code> in your GitHub repo, click the pencil icon, paste, and commit.</p></section>
+</main><script>
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0");
+const iso=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;let sel=new Set(),view=new Date();view.setDate(1);
+for(let h=5;h<=20;h++)for(const m of[0,30]){const v=`${pad(h)}:${pad(m)}`,t=`${h%12||12}:${pad(m)} ${h<12?"am":"pm"}`;
+ for(const id of["tf","tt"])$(id).add(new Option(t,v))}
+$("tf").value="07:00";$("tt").value="10:00";
+function render(){const y=view.getFullYear(),m=view.getMonth(),g=$("grid"),today=new Date();today.setHours(0,0,0,0);
+ $("month").textContent=view.toLocaleString("en-US",{month:"long",year:"numeric"});g.innerHTML="";
+ "SMTWTFS".split("").forEach(d=>g.insertAdjacentHTML("beforeend",`<span class="dow">${d}</span>`));
+ for(let i=0;i<view.getDay();i++)g.appendChild(document.createElement("span"));
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=iso(y,m,d),b=document.createElement("button");
+  b.textContent=d;b.disabled=new Date(y,m,d)<today;b.className=sel.has(k)?"on":"";
+  b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);render()};g.appendChild(b)}
+ $("chips").innerHTML="";[...sel].sort().forEach(k=>{const c=document.createElement("span");c.className="chip";
+  c.textContent=new Date(k+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" ✕";
+  c.onclick=()=>{sel.delete(k);render()};$("chips").appendChild(c)});update()}
+function update(){const bad=$("tt").value<=$("tf").value;
+ $("out").value=bad?"The end time must be after the start time.":JSON.stringify({dates:[...sel].sort(),time_from:$("tf").value,time_to:$("tt").value,players:+$("players").value,holes:18,course:$("course").value},null,2)}
+["tf","tt","course","players"].forEach(id=>$(id).onchange=update);
+$("prev").onclick=()=>{view.setMonth(view.getMonth()-1);render()};$("next").onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+$("copy").onclick=()=>{$("out").select();document.execCommand("copy");$("copy").textContent="Copied"; setTimeout(()=>$("copy").textContent="Copy",1500)};
+render();
+</script></body></html>
